@@ -2,8 +2,8 @@
   "status": "ok",
   "corrected": false,
   "state": {
-    "ambient_c": 20.419998,
-    "ambient_f": 68.8,
+    "ambient_c": 20.779999,
+    "ambient_f": 69.4,
     "heat_setpoint_c": 20.56,
     "heat_setpoint_f": 69.0,
     "cool_setpoint_c": null,
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "updated_at": "2026-12-22T08:43:04.786481+00:00"
+  "updated_at": "2026-12-22T08:48:09.969000+00:00"
 }
