@@ -1,0 +1,9 @@
+{
+  "paused": false,
+  "check_interval_min": 5,
+  "schedule": [
+    { "name": "morning", "start_hour": 6, "start_minute": 15, "heat_f": 71, "cool_f": 74 },
+    { "name": "day",     "start_hour": 8, "start_minute": 30, "heat_f": 70, "cool_f": 73 },
+    { "name": "night",   "start_hour": 20, "start_minute": 30, "heat_f": 69, "cool_f": 72 }
+  ]
+}

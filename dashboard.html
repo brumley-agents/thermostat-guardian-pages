@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermostat Guardian</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --heat: #f87171;
+    --cool: #60a5fa;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    margin: 0; padding: 1rem;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  .status-pill {
+    padding: 0.25rem 0.6rem; border-radius: 999px;
+    font-size: 0.75rem; font-weight: 600;
+    background: var(--border);
+  }
+  .status-pill.ok { background: var(--ok); color: #052e16; }
+  .status-pill.paused { background: var(--warn); color: #451a03; }
+  .status-pill.err { background: var(--err); color: #fff; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
+  }
+  .big-temp { font-size: 3.5rem; font-weight: 700; line-height: 1; text-align: center; margin: 0.5rem 0; }
+  .big-temp .unit { font-size: 1.5rem; color: var(--muted); font-weight: 400; }
+  .meta { text-align: center; color: var(--muted); font-size: 0.875rem; }
+  .row { display: flex; justify-content: space-between; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+  .row:first-child { border-top: none; }
+  .row .label { color: var(--muted); }
+  .row .val { font-weight: 600; }
+  .heat { color: var(--heat); }
+  .cool { color: var(--cool); }
+  .schedule-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.5rem; border-radius: 6px; margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .schedule-item.active { background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent); }
+  .schedule-item .time { font-weight: 600; width: 55px; }
+  .schedule-item .name { flex: 1; color: var(--muted); text-transform: capitalize; }
+  .schedule-item .temps { font-family: ui-monospace, monospace; }
+  .footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 1rem; }
+  .footer a { color: var(--accent); text-decoration: none; }
+  .corrected-badge {
+    display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.4rem;
+    background: var(--accent); color: #082f49; border-radius: 4px;
+    font-size: 0.7rem; font-weight: 700;
+  }
+  .error-box {
+    background: rgba(239, 68, 68, 0.15); border: 1px solid var(--err);
+    padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem;
+    font-size: 0.875rem;
+  }
+  .refresh { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.75rem; cursor: pointer; }
+  .refresh:hover { color: var(--text); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Thermostat Guardian</h1>
+    <span id="pill" class="status-pill">loading</span>
+  </header>
+
+  <div id="error-slot"></div>
+
+  <div class="card">
+    <div class="big-temp">
+      <span id="ambient">—</span><span class="unit">°F</span>
+    </div>
+    <div class="meta">
+      <span id="hvac-status">—</span> · Humidity <span id="humidity">—</span>%
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="label">Mode</span><span class="val" id="mode">—</span></div>
+    <div class="row"><span class="label heat">Heat setpoint</span><span class="val heat" id="heat-sp">—</span></div>
+    <div class="row"><span class="label cool">Cool setpoint</span><span class="val cool" id="cool-sp">—</span></div>
+    <div class="row"><span class="label">Active block</span><span class="val" id="active-block">—<span id="corrected"></span></span></div>
+  </div>
+
+  <div class="card">
+    <div style="color: var(--muted); font-size: 0.8rem; margin-bottom: 0.5rem;">SCHEDULE</div>
+    <div id="schedule-list"></div>
+  </div>
+
+  <div class="footer">
+    Updated <span id="updated">—</span> · <button class="refresh" onclick="load()">Refresh</button><br>
+    <a href="https://github.com/brumley-agents/thermostat-guardian-pages/edit/master/remote_config.json">Edit schedule on GitHub</a>
+  </div>
+</div>
+
+<script>
+const STATUS_URL = 'https://raw.githubusercontent.com/brumley-agents/thermostat-guardian-pages/master/status.json';
+
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const now = new Date();
+  const secs = Math.floor((now - d) / 1000);
+  if (secs < 60) return `${secs}s ago`;
+  if (secs < 3600) return `${Math.floor(secs/60)}m ago`;
+  if (secs < 86400) return `${Math.floor(secs/3600)}h ago`;
+  return d.toLocaleString();
+}
+
+function fmtBlock(s) {
+  const h = String(s.start_hour).padStart(2, '0');
+  const m = String(s.start_minute || 0).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+async function load() {
+  try {
+    const resp = await fetch(STATUS_URL + '?t=' + Date.now());
+    if (!resp.ok) throw new Error('fetch failed: ' + resp.status);
+    const data = await resp.json();
+    render(data);
+  } catch (e) {
+    document.getElementById('error-slot').innerHTML =
+      `<div class="error-box">Failed to load status: ${e.message}</div>`;
+  }
+}
+
+function render(data) {
+  const pill = document.getElementById('pill');
+  const errSlot = document.getElementById('error-slot');
+  errSlot.innerHTML = '';
+
+  if (data.status === 'needs_reauth') {
+    pill.textContent = 'needs re-auth';
+    pill.className = 'status-pill err';
+    errSlot.innerHTML = `<div class="error-box"><strong>⚠ OAuth expired.</strong><br>${data.message || ''}</div>`;
+  } else if (data.status === 'paused') {
+    pill.textContent = 'paused';
+    pill.className = 'status-pill paused';
+  } else if (data.status === 'ok') {
+    pill.textContent = 'running';
+    pill.className = 'status-pill ok';
+  } else if (data.status === 'error') {
+    pill.textContent = 'error';
+    pill.className = 'status-pill err';
+    errSlot.innerHTML = `<div class="error-box">${data.message || 'unknown error'}</div>`;
+  } else {
+    pill.textContent = data.status;
+    pill.className = 'status-pill';
+  }
+
+  const st = data.state || {};
+  document.getElementById('ambient').textContent = st.ambient_f ?? '—';
+  document.getElementById('mode').textContent = st.mode || '—';
+  document.getElementById('hvac-status').textContent = st.hvac_status || '—';
+  document.getElementById('humidity').textContent = st.humidity ?? '—';
+  document.getElementById('heat-sp').textContent = st.heat_setpoint_f != null ? st.heat_setpoint_f + '°F' : '—';
+  document.getElementById('cool-sp').textContent = st.cool_setpoint_f != null ? st.cool_setpoint_f + '°F' : '—';
+
+  const sch = data.schedule || {};
+  document.getElementById('active-block').innerHTML =
+    (sch.active_name || '—') +
+    (data.corrected ? '<span class="corrected-badge">CORRECTED</span>' : '');
+
+  const list = document.getElementById('schedule-list');
+  list.innerHTML = '';
+  (sch.all || []).sort((a,b) => (a.start_hour*60 + (a.start_minute||0)) - (b.start_hour*60 + (b.start_minute||0)))
+    .forEach(s => {
+      const active = s.name === sch.active_name;
+      list.innerHTML += `
+        <div class="schedule-item ${active ? 'active' : ''}">
+          <span class="time">${fmtBlock(s)}</span>
+          <span class="name">${s.name}</span>
+          <span class="temps"><span class="heat">${s.heat_f}°</span> / <span class="cool">${s.cool_f}°</span></span>
+        </div>`;
+    });
+
+  document.getElementById('updated').textContent = fmtTime(data.updated_at);
+}
+
+load();
+setInterval(load, 60000);  // auto-refresh every minute
+</script>
+</body>
+</html>
