@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "corrected": false,
+  "corrected": true,
   "state": {
     "ambient_c": 21.819992,
     "ambient_f": 71.3,
@@ -9,13 +9,13 @@
     "cool_setpoint_c": null,
     "cool_setpoint_f": null,
     "mode": "HEAT",
-    "hvac_status": "HEATING",
+    "hvac_status": "OFF",
     "humidity": 40
   },
   "schedule": {
-    "active_name": "morning",
-    "target_heat_f": 71,
-    "target_cool_f": 74,
+    "active_name": "day",
+    "target_heat_f": 70,
+    "target_cool_f": 73,
     "all": [
       {
         "name": "morning",
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "updated_at": "2026-12-23T16:28:17.472519+00:00"
+  "updated_at": "2026-12-23T16:33:24.050782+00:00"
 }
