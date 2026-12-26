@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "corrected": false,
+  "corrected": true,
   "state": {
     "ambient_c": 21.369995,
     "ambient_f": 70.5,
@@ -13,9 +13,9 @@
     "humidity": 47
   },
   "schedule": {
-    "active_name": "day",
-    "target_heat_f": 70,
-    "target_cool_f": 73,
+    "active_name": "night",
+    "target_heat_f": 69,
+    "target_cool_f": 72,
     "all": [
       {
         "name": "morning",
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "updated_at": "2026-12-26T04:26:18.443990+00:00"
+  "updated_at": "2026-12-26T04:31:25.039096+00:00"
 }
