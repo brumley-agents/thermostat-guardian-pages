@@ -2,14 +2,14 @@
   "status": "ok",
   "corrected": false,
   "state": {
-    "ambient_c": 21.059998,
-    "ambient_f": 69.9,
+    "ambient_c": 21.459991,
+    "ambient_f": 70.6,
     "heat_setpoint_c": 21.11,
     "heat_setpoint_f": 70.0,
     "cool_setpoint_c": null,
     "cool_setpoint_f": null,
     "mode": "HEAT",
-    "hvac_status": "HEATING",
+    "hvac_status": "OFF",
     "humidity": 44
   },
   "schedule": {
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "updated_at": "2026-12-26T18:41:47.956476+00:00"
+  "updated_at": "2026-12-26T18:46:55.219818+00:00"
 }
