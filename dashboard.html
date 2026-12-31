@@ -147,6 +147,21 @@ function render(data) {
   const errSlot = document.getElementById('error-slot');
   errSlot.innerHTML = '';
 
+  // Staleness check — if last update was over 15 min ago, guardian is down
+  const ageSec = data.updated_at ? (Date.now() - new Date(data.updated_at)) / 1000 : Infinity;
+  const STALE_THRESHOLD = 15 * 60;
+  if (ageSec > STALE_THRESHOLD) {
+    pill.textContent = 'STALE';
+    pill.className = 'status-pill err';
+    const ageTxt = ageSec > 86400 ? `${Math.floor(ageSec/86400)}d` :
+                   ageSec > 3600  ? `${Math.floor(ageSec/3600)}h` :
+                                    `${Math.floor(ageSec/60)}m`;
+    errSlot.innerHTML = `<div class="error-box"><strong>⚠ Guardian not reporting.</strong><br>Last update was ${ageTxt} ago — the scheduled task may be stopped or the token expired. Values shown below are from the last known check.</div>`;
+    // fall through to render the stale values so user still sees what was last known
+    renderValues(data);
+    return;
+  }
+
   if (data.status === 'needs_reauth') {
     pill.textContent = 'needs re-auth';
     pill.className = 'status-pill err';
@@ -166,6 +181,10 @@ function render(data) {
     pill.className = 'status-pill';
   }
 
+  renderValues(data);
+}
+
+function renderValues(data) {
   const st = data.state || {};
   document.getElementById('ambient').textContent = st.ambient_f ?? '—';
   document.getElementById('mode').textContent = st.mode || '—';
