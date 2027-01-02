@@ -10,7 +10,7 @@
     "cool_setpoint_f": null,
     "mode": "HEAT",
     "hvac_status": "HEATING",
-    "humidity": 39
+    "humidity": 38
   },
   "schedule": {
     "active_name": "morning",
@@ -40,5 +40,5 @@
       }
     ]
   },
-  "updated_at": "2027-01-02T15:09:46.871055+00:00"
+  "updated_at": "2027-01-02T15:14:52.938374+00:00"
 }
